@@ -18,9 +18,10 @@ import type {
 import type { ToolResultView } from '@deepseek-ai/dsh-api-remotes/client'
 import type { SelectionTarget } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import { CHAT_SEARCH_MAX_LINES, searchCardModel } from '../src/client/tool/models/search-card-model.ts'
-import { zh } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
+import { en, zh } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
 import { createChatStore } from '@deepseek-ai/dsh-client-ui-conversation/src/client/stores.ts'
 import { GenericToolCard, type GenericToolCardProps } from '../src/client/tool/toolviews/GenericToolCard.tsx'
 import { DetailsPanel } from '@deepseek-ai/dsh-client-ui-conversation/src/client/skeleton/DetailsPanel.tsx'
@@ -256,6 +257,14 @@ describe('SearchRow keyed card', () => {
     expect(searchKindOf(view.container)).toBe('matches')
     // The card's copy control lives inside the expanded body.
     expect(view.getByText('复制')).toBeTruthy()
+  })
+
+  it('renders English chrome when the conversation seat is English', () => {
+    const tEn = makeTranslate(en, commonEn)
+    const view = render(<SearchRow {...{ ...rowProps(settledGrep(), 'grep'), t: tEn }} />)
+    toggleRow(view)
+    expect(view.getByText('Copy')).toBeTruthy()
+    expect(view.queryByText('复制')).toBeNull()
   })
 
   it('expands to the glob path card', () => {

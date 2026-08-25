@@ -21,6 +21,48 @@ import css from './SearchBlock.module.css'
  */
 export const DEFAULT_SEARCH_MAX_LINES = 16
 
+/**
+ * Display copy for the search surface; the owner passes localized labels
+ * (this package is cordis-free, so copy arrives via props). Every field
+ * defaults to the current built-in value, so existing consumers render
+ * unchanged.
+ */
+export interface SearchBlockLabels {
+  /** Copy-button idle label. */
+  copy: string
+  /** Copy-button label during the post-copy confirmation window. */
+  copied: string
+  /** Empty-result placeholder. */
+  noResults: string
+  /** Collapse-toggle aria label while expanded. */
+  collapseAria: string
+  /** Collapse-toggle text while expanded. */
+  collapse: string
+  /** Expand-toggle aria label while capped, given the hidden row count. */
+  expandAria: (hidden: number) => string
+  /** Expand-toggle text while capped, given the hidden row count. */
+  expand: (hidden: number) => string
+  /** Banner count when the result was capped: `显示 X / 共 N`. */
+  showingOf: (shown: number, total: number) => string
+  /** Unit clause for a path list, given the already-formatted count. */
+  paths: (count: string) => string
+  /** Unit clause for grouped matches, given the already-formatted count and file count. */
+  matches: (count: string, files: number) => string
+}
+
+const DEFAULT_LABELS: SearchBlockLabels = {
+  copy: '复制',
+  copied: '复制成功',
+  noResults: '无结果',
+  collapseAria: '收起结果',
+  collapse: '收起',
+  expandAria: hidden => `展开其余 ${hidden} 行结果`,
+  expand: hidden => `… 其余 ${hidden} 行`,
+  showingOf: (shown, total) => `显示 ${shown} / 共 ${total}`,
+  paths: count => `${count} 个路径`,
+  matches: (count, files) => `${count} 处匹配 · ${files} 个文件`,
+}
+
 /** One matched line inside a {@link SearchFileGroup}: its 1-based line number and text. */
 export interface SearchBlockLineMatch {
   /** 1-based line number of the match within its file. */
@@ -52,6 +94,8 @@ interface SearchBlockCommon {
   maxLines?: number | undefined
   /** Extra class merged onto the wrapper. */
   className?: string | undefined
+  /** Localized display copy; omitted fields keep the built-in defaults. */
+  labels?: Partial<SearchBlockLabels> | undefined
 }
 
 /** Props for the grouped-matches (`grep`) shape. */
@@ -122,11 +166,17 @@ function shownCount(props: SearchBlockProps): number {
  * @param total - the pre-cap total the truncation clause reports.
  * @returns the summary text.
  */
-function summaryText(props: SearchBlockProps, shown: number, truncated: boolean, total: number): string {
-  const count = truncated ? `显示 ${shown} / 共 ${total}` : `${shown}`
+function summaryText(
+  props: SearchBlockProps,
+  shown: number,
+  truncated: boolean,
+  total: number,
+  labels: SearchBlockLabels,
+): string {
+  const count = truncated ? labels.showingOf(shown, total) : `${shown}`
   return props.kind === 'paths'
-    ? `${count} 个路径`
-    : `${count} 处匹配 · ${props.files.length} 个文件`
+    ? labels.paths(count)
+    : labels.matches(count, props.files.length)
 }
 
 /**
@@ -171,7 +221,8 @@ function rowKey(row: SearchRow): string {
  * @returns the search block element.
  */
 export function SearchBlock(props: SearchBlockProps) {
-  const { truncated, total, maxLines = DEFAULT_SEARCH_MAX_LINES, className } = props
+  const { truncated, total, maxLines = DEFAULT_SEARCH_MAX_LINES, className, labels } = props
+  const copy = labels === undefined ? DEFAULT_LABELS : { ...DEFAULT_LABELS, ...labels }
   const [expanded, setExpanded] = useState(false)
   const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(() => new Set())
 
@@ -239,15 +290,15 @@ export function SearchBlock(props: SearchBlockProps) {
   return (
     <div className={clsx(css.block, className)} data-search={props.kind}>
       <div className={css.header}>
-        <span className={css.summary}>{summaryText(props, shown, truncated, total)}</span>
+        <span className={css.summary}>{summaryText(props, shown, truncated, total, copy)}</span>
         {!empty && (
           <button type="button" className={css.copyButton} onClick={onCopy}>
-            {copied ? '复制成功' : '复制'}
+            {copied ? copy.copied : copy.copy}
           </button>
         )}
       </div>
       {empty
-        ? <div className={css.empty}>无结果</div>
+        ? <div className={css.empty}>{copy.noResults}</div>
         : (
           <div className={css.body}>
             {head.map(row => (
@@ -258,10 +309,10 @@ export function SearchBlock(props: SearchBlockProps) {
                 type="button"
                 className={css.expand}
                 aria-expanded={expanded}
-                aria-label={expanded ? '收起结果' : `展开其余 ${hidden} 行结果`}
+                aria-label={expanded ? copy.collapseAria : copy.expandAria(hidden)}
                 onClick={onToggle}
               >
-                {expanded ? '收起' : `… 其余 ${hidden} 行`}
+                {expanded ? copy.collapse : copy.expand(hidden)}
               </button>
             )}
             {tailHeader !== undefined && (

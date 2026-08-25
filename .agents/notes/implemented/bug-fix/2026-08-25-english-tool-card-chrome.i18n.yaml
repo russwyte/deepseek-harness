@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-08-25-english-tool-card-chrome.md
+2026-08-25-english-tool-card-chrome.md: 8c429e48160caf78f95f1cfdf08ed259215b2cdf
+2026-08-25-english-tool-card-chrome.zh.md: f021dac55807f36c2b77a804f7dc73fe73f8f483
